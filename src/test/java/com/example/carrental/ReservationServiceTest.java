@@ -57,7 +57,7 @@ class ReservationServiceTest {
 
         // Verify reservation was saved to database
         assertEquals(1, reservationRepository.count());
-        Reservation reservation = reservationRepository.findAll().get(0);
+        Reservation reservation = reservationRepository.findAll().getFirst();
         assertEquals(CarType.SEDAN, reservation.getCarType());
         assertEquals(start, reservation.getStartDate());
         assertEquals(start.plusDays(2), reservation.getEndDate());
@@ -81,9 +81,9 @@ class ReservationServiceTest {
         assertEquals(1, reservationRepository.count(), "First reservation should be saved to database");
 
         // Second overlapping reservation should fail
+        LocalDateTime secondStart = start.plusHours(1);
         assertThrows(IllegalStateException.class,
-            () -> reservationService.reserve(CarType.SEDAN, start.plusHours(1), 2),
-            "Should throw exception when no cars available");
+            () -> reservationService.reserve(CarType.SEDAN, secondStart, 2));
 
         // Verify only first reservation was saved
         assertEquals(1, reservationRepository.count(), "Second reservation should not be saved");
@@ -142,8 +142,7 @@ class ReservationServiceTest {
 
         // Try to reserve a car type that doesn't exist in fleet
         assertThrows(IllegalStateException.class,
-            () -> reservationService.reserve(CarType.VAN, start, 2),
-            "Should throw exception when car type not in fleet");
+            () -> reservationService.reserve(CarType.VAN, start, 2));
 
         // Verify no reservation was created
         assertEquals(0, reservationRepository.count(), "No reservation should be created for non-existent car type");

@@ -17,13 +17,13 @@ import java.util.UUID;
 @Setter
 public class CarFleet {
 
-        @Id
-        @UuidGenerator
-        @Setter(AccessLevel.NONE)
-        private UUID id;
+    @Id
+    @UuidGenerator
+    @Setter(AccessLevel.NONE)
+    private UUID id;
 
-        @Enumerated(EnumType.STRING)
-        private CarType type;
+    @Enumerated(EnumType.STRING)
+    private CarType type;
 
-        private int totalCars;
+    private int totalCars;
 }

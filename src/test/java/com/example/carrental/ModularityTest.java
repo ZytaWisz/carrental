@@ -21,13 +21,13 @@ class ModularityTest {
     @Test
     @Tag("documentation")
     void createApplicationModuleModel() {
-        ApplicationModules modules = ApplicationModules.of(CarrentalApplication.class);
+        ApplicationModules modules = ApplicationModules.of(CarRentalApplication.class);
         modules.forEach(module -> log.info("{}", module));
     }
 
     @Test
     void verifiesModularStructure() {
-        ApplicationModules modules = ApplicationModules.of(CarrentalApplication.class);
+        ApplicationModules modules = ApplicationModules.of(CarRentalApplication.class);
 
         // This will throw exception if structure is invalid
         modules.verify();
@@ -36,7 +36,7 @@ class ModularityTest {
     @Test
     @Tag("documentation")
     void createModuleDocumentation() throws Exception {
-        ApplicationModules modules = ApplicationModules.of(CarrentalApplication.class);
+        ApplicationModules modules = ApplicationModules.of(CarRentalApplication.class);
 
         new Documenter(modules)
                 .writeDocumentation()
