@@ -1,4 +1,6 @@
-package com.example.carrental.common;
+package com.example.carrental.reservation;
+
+import com.example.carrental.common.CarType;
 
 import java.time.LocalDateTime;
 import java.util.UUID;

@@ -1,6 +1,5 @@
 package com.example.carrental.reservation;
 
-import com.example.carrental.common.CarReservedEvent;
 import com.example.carrental.common.CarType;
 import com.example.carrental.fleet.CarFleetRepository;
 import jakarta.transaction.Transactional;
