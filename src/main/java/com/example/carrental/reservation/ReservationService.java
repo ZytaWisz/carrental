@@ -1,8 +1,9 @@
 package com.example.carrental.reservation;
 
 import com.example.carrental.common.CarType;
+import com.example.carrental.fleet.CarFleet;
 import com.example.carrental.fleet.CarFleetRepository;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
@@ -30,7 +31,7 @@ public class ReservationService {
         int reservedCount = reservationRepository.countOverlapping(type, start, end);
         int availableCars = fleetRepository.findAll().stream()
                 .filter(f -> f.getType() == type)
-                .mapToInt(f -> f.getTotalCars())
+                .mapToInt(CarFleet::getTotalCars)
                 .sum();
 
         if (reservedCount >= availableCars) {

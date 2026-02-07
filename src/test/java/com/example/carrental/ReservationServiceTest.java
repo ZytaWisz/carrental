@@ -1,33 +1,32 @@
 package com.example.carrental;
 
-import com.example.carrental.availability.AvailabilityListener;
 import com.example.carrental.common.CarType;
-import com.example.carrental.reservation.CarReservedEvent;
 import com.example.carrental.fleet.CarFleet;
 import com.example.carrental.fleet.CarFleetRepository;
+import com.example.carrental.reservation.CarReservedEvent;
 import com.example.carrental.reservation.Reservation;
 import com.example.carrental.reservation.ReservationRepository;
 import com.example.carrental.reservation.ReservationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.modulith.test.ApplicationModuleTest;
+import org.springframework.modulith.test.PublishedEvents;
+import org.springframework.test.annotation.Commit;
 import org.springframework.test.annotation.DirtiesContext;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.stream.StreamSupport;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
-@SpringBootTest
+@ApplicationModuleTest(module = "reservation",
+        extraIncludes = {"fleet"})
+@Commit
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 class ReservationServiceTest {
-
-    @MockitoBean
-    private AvailabilityListener availabilityListener;
 
     @Autowired
     ReservationService reservationService;
@@ -37,6 +36,9 @@ class ReservationServiceTest {
 
     @Autowired
     CarFleetRepository fleetRepository;
+
+    @Autowired
+    PublishedEvents events;
 
     @BeforeEach
     void cleanDatabase() {
@@ -62,8 +64,13 @@ class ReservationServiceTest {
         assertEquals(start, reservation.getStartDate());
         assertEquals(start.plusDays(2), reservation.getEndDate());
 
-        // Verify event was published
-        verify(availabilityListener, timeout(1000)).handle(any(CarReservedEvent.class));
+        // Verify event was published only once
+        assertEquals(1, StreamSupport.stream(events
+                        .ofType(CarReservedEvent.class)
+                        .matchingValue(CarReservedEvent::carType, CarType.SEDAN)
+                        .matchingValue(CarReservedEvent::startDate, start)
+                        .spliterator(), false)
+                .count());
     }
 
     @Test
@@ -83,13 +90,18 @@ class ReservationServiceTest {
         // Second overlapping reservation should fail
         LocalDateTime secondStart = start.plusHours(1);
         assertThrows(IllegalStateException.class,
-            () -> reservationService.reserve(CarType.SEDAN, secondStart, 2));
+                () -> reservationService.reserve(CarType.SEDAN, secondStart, 2));
 
         // Verify only first reservation was saved
         assertEquals(1, reservationRepository.count(), "Second reservation should not be saved");
 
-        // Verify event was published only once (for the first successful reservation)
-        verify(availabilityListener, timeout(1000).times(1)).handle(any(CarReservedEvent.class));
+        // Verify event was published only once
+        assertEquals(1, StreamSupport.stream(events
+                        .ofType(CarReservedEvent.class)
+                        .matchingValue(CarReservedEvent::carType, CarType.SEDAN)
+                        .matchingValue(CarReservedEvent::startDate, start)
+                        .spliterator(), false)
+                .count());
     }
 
     @Test
@@ -110,10 +122,19 @@ class ReservationServiceTest {
         reservationService.reserve(CarType.SUV, start, 2);
 
         // Verify both reservations were saved
+        assertEquals(1, StreamSupport.stream(events
+                        .ofType(CarReservedEvent.class)
+                        .matchingValue(CarReservedEvent::carType, CarType.SEDAN)
+                        .matchingValue(CarReservedEvent::startDate, start)
+                        .spliterator(), false)
+                .count());
+        assertEquals(1, StreamSupport.stream(events
+                        .ofType(CarReservedEvent.class)
+                        .matchingValue(CarReservedEvent::carType, CarType.SUV)
+                        .matchingValue(CarReservedEvent::startDate, start)
+                        .spliterator(), false)
+                .count());
         assertEquals(2, reservationRepository.count(), "Both reservations for different car types should be saved");
-
-        // Verify event was published twice (once for each car type)
-        verify(availabilityListener, timeout(1000).times(2)).handle(any(CarReservedEvent.class));
     }
 
     @Test
@@ -133,7 +154,18 @@ class ReservationServiceTest {
         assertEquals(2, reservationRepository.count(), "Both non-overlapping reservations should be saved");
 
         // Verify event was published twice (once for each reservation)
-        verify(availabilityListener, timeout(1000).times(2)).handle(any(CarReservedEvent.class));
+        assertEquals(1, StreamSupport.stream(events
+                        .ofType(CarReservedEvent.class)
+                        .matchingValue(CarReservedEvent::carType, CarType.SEDAN)
+                        .matchingValue(CarReservedEvent::startDate, start1)
+                        .spliterator(), false)
+                .count());
+        assertEquals(1, StreamSupport.stream(events
+                        .ofType(CarReservedEvent.class)
+                        .matchingValue(CarReservedEvent::carType, CarType.SEDAN)
+                        .matchingValue(CarReservedEvent::startDate, start2)
+                        .spliterator(), false)
+                .count());
     }
 
     @Test
@@ -142,12 +174,17 @@ class ReservationServiceTest {
 
         // Try to reserve a car type that doesn't exist in fleet
         assertThrows(IllegalStateException.class,
-            () -> reservationService.reserve(CarType.VAN, start, 2));
+                () -> reservationService.reserve(CarType.VAN, start, 2));
 
         // Verify no reservation was created
         assertEquals(0, reservationRepository.count(), "No reservation should be created for non-existent car type");
 
         // Verify event was never published (reservation failed)
-        verify(availabilityListener, never()).handle(any(CarReservedEvent.class));
+        assertEquals(0, StreamSupport.stream(events
+                        .ofType(CarReservedEvent.class)
+                        .matchingValue(CarReservedEvent::carType, CarType.SEDAN)
+                        .matchingValue(CarReservedEvent::startDate, start)
+                        .spliterator(), false)
+                .count());
     }
 }
