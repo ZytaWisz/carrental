@@ -24,8 +24,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @ApplicationModuleTest(module = "reservation",
         extraIncludes = {"fleet"})
-@Commit
-@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 class ReservationServiceTest {
 
     @Autowired
